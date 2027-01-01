@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 Akvaryum Görev Takip</title>
+<meta name="claude:search" content="2027 yılı için akvaryum temalı günlük görev takip uygulaması. Ay ve gün seçilir, her güne en fazla 15 görev yazılır; tamamlanan her görev 3D akvaryuma yeni bir balık ekler. Arkada ışık huzmeleri, kabarcıklar ve dalgalanan yosunlarla gerçek zamanlı 3D bir akvaryum, önde gizlenebilen yarı saydam bir panel var; akvaryuma dokununca yem düşer. Yapılacaklar listesi, alışkanlık takvimi, günlük planlayıcı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#effcff;--dim:#9fcbd6;--glass:rgba(4,30,42,.5);--line:rgba(190,240,255,.15);--acc:#3fd0e8;--acc2:#1aa6c9;--ok:#4fe3a0;--warm:#ffb547;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;background:linear-gradient(#0f6f82,#063440);-webkit-tap-highlight-color:transparent}
+#tank{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:manipulation}
+button,input,select{font:inherit;color:inherit}
+button{-webkit-user-select:none;user-select:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.015) 45%),var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);box-shadow:0 30px 80px rgba(0,8,18,.4),inset 0 1px 0 rgba(255,255,255,.16)}
+#panel{position:fixed;top:18px;left:18px;bottom:18px;width:min(560px,calc(100% - 36px));display:flex;flex-direction:column;border-radius:26px;overflow:hidden;transition:transform .6s var(--ease),opacity .45s}
+body.hid #panel{transform:translateX(calc(-100% - 40px));opacity:0;pointer-events:none}
+.sec{padding:16px 20px;border-bottom:1px solid var(--line)}
+header.sec{display:flex;align-items:center;gap:14px;padding-block:18px}
+h1{font:700 27px/1.08 Fredoka,sans-serif;margin:0}
+.date{margin:3px 0 0;color:var(--dim);font-size:14.5px;font-weight:600}
+.fishc{margin-left:auto;text-align:right;font:600 13px Nunito;color:var(--dim);line-height:1.25}
+.fishc b{display:block;font:700 24px/1 Fredoka;color:var(--ink)}
+.months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.mo{position:relative;min-height:40px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:800;font-size:14px;color:var(--dim);overflow:hidden;transition:background .25s,color .25s,transform .15s var(--ease),box-shadow .25s}
+.mo:hover{background:rgba(255,255,255,.11);color:var(--ink)}
+.mo:active{transform:scale(.95)}
+.mo i{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--ok),var(--acc));border-radius:0 3px 3px 0}
+.mo[aria-pressed=true]{background:linear-gradient(180deg,rgba(63,208,232,.35),rgba(26,166,201,.2));color:#fff;border-color:rgba(63,208,232,.7);box-shadow:0 0 0 3px rgba(63,208,232,.15)}
+.cats{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-top:12px}
+.cats::-webkit-scrollbar,.days::-webkit-scrollbar{display:none}
+.cat{flex:none;display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13px;font-weight:700}
+.cat span{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.cat span i{display:block;height:100%;background:var(--c)}
+.cat b{font-family:Fredoka;font-weight:600;color:var(--c)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+h2{font:600 17px Fredoka,sans-serif;margin:0}
+.meta{font-size:13.5px;color:var(--dim);font-weight:700}
+.meta b{color:var(--ok)}
+.days{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-top:10px;padding:3px 2px;scroll-snap-type:x proximity}
+.day{flex:none;scroll-snap-align:center;width:52px;height:62px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;transition:background .25s,transform .15s var(--ease),border-color .25s}
+.day small{font-size:11.5px;font-weight:700;color:var(--dim)}
+.day b{font:700 18px/1 Fredoka}
+.day:hover{background:rgba(255,255,255,.11)}
+.day:active{transform:scale(.94)}
+.day.we small{color:#ffc98a}
+.day[aria-pressed=true]{background:linear-gradient(180deg,rgba(63,208,232,.38),rgba(26,166,201,.18));border-color:var(--acc);box-shadow:0 0 0 3px rgba(63,208,232,.16)}
+.day .dot{position:absolute;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--warm)}
+.day.ok .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.day.today::after{content:"";position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:50%;background:#fff}
+form{display:flex;gap:8px;padding:6px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid var(--line);transition:border-color .2s,box-shadow .2s}
+form:focus-within{border-color:rgba(63,208,232,.7);box-shadow:0 0 0 4px rgba(63,208,232,.14)}
+form input{flex:1;font-size:16px;padding:8px 10px;border:0;background:none;outline:none}
+form input::placeholder{color:rgba(159,203,214,.75)}
+form select{font-size:14px;font-weight:700;padding:0 8px;border-radius:11px;border:0;background:rgba(255,255,255,.08)}
+form select option{background:#0a3a48}
+.btn{position:relative;overflow:hidden;min-height:44px;padding:0 18px;border:0;border-radius:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .15s var(--ease),box-shadow .25s,filter .2s,background .2s}
+.btn svg{width:18px;height:18px;flex:none}
+.btn:active{transform:translateY(1px) scale(.97)}
+.pri{background:linear-gradient(180deg,#5fe0f2,var(--acc2));color:#032b36;box-shadow:0 8px 22px rgba(26,166,201,.4),inset 0 1px 0 rgba(255,255,255,.55)}
+.pri:hover{filter:brightness(1.07);box-shadow:0 12px 28px rgba(26,166,201,.55),inset 0 1px 0 rgba(255,255,255,.55)}
+.pri:disabled{filter:grayscale(.7) brightness(.8);cursor:not-allowed}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.sub{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:13.5px;color:var(--dim);font-weight:700}
+.prog{height:6px;border-radius:9px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--acc));border-radius:9px;transition:width .6s var(--ease)}
+.link{background:none;border:0;color:var(--acc);font-weight:800;font-size:13.5px;padding:6px 0;min-height:36px;display:inline-flex;align-items:center;gap:5px}
+.link svg{width:14px;height:14px;transition:transform .3s}
+.link[aria-expanded=true] svg{transform:rotate(180deg)}
+.presets{display:none;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:150px;overflow-y:auto;padding:2px}
+.presets.on{display:flex}
+.pre{min-height:34px;padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;transition:background .2s}
+.pre i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.pre:hover{background:rgba(255,255,255,.13)}
+.pre:disabled{opacity:.35;cursor:default}
+ul{list-style:none;margin:0;padding:14px 20px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+li{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px;border-radius:16px;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.06);transition:background .25s,border-color .25s,transform .3s var(--ease),opacity .3s;animation:in .45s var(--ease) both;animation-delay:calc(var(--i,0)*30ms)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+li:hover{background:rgba(255,255,255,.1);border-color:var(--line)}
+li.done{background:rgba(79,227,160,.09);border-color:rgba(79,227,160,.2)}
+li.done .t{color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(159,203,214,.6)}
+li.out{opacity:0;transform:translateX(30px) scale(.96)}
+.ck{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:12px}
+.ck svg{width:28px;height:28px;overflow:visible}
+.ck rect{fill:none;stroke:var(--acc);stroke-width:2.2;transition:fill .3s,stroke .3s}
+.ck path{fill:none;stroke:#03301f;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .35s var(--ease) .05s}
+li.done .ck rect{fill:var(--ok);stroke:var(--ok)}
+li.done .ck path{stroke-dashoffset:0}
+li.pop .ck svg{animation:pop .45s var(--ease)}
+@keyframes pop{40%{transform:scale(1.28) rotate(-6deg)}}
+.t{flex:1;overflow-wrap:anywhere;font-size:16px;font-weight:700;transition:color .3s}
+.tag{flex:none;font-size:11.5px;padding:3px 9px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);font-weight:800}
+.x{flex:none;width:38px;height:38px;border:0;border-radius:11px;background:none;color:var(--dim);display:grid;place-items:center;transition:background .2s,color .2s,transform .15s}
+.x svg{width:16px;height:16px}
+.x:hover{background:rgba(255,90,110,.18);color:#ff9aa8}
+.x:active{transform:scale(.9)}
+.empty{justify-content:center;flex-direction:column;gap:2px;color:var(--dim);padding:28px;background:none;border:1px dashed var(--line);text-align:center;font-weight:600}
+#toggle{position:fixed;top:18px;right:18px;z-index:4;color:var(--ink);border-radius:14px;padding:0 18px;min-height:48px}
+#toggle:hover{background:rgba(10,50,64,.7)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,120px);padding:11px 20px 11px 12px;border-radius:99px;background:rgba(240,252,255,.96);color:#05324a;font-weight:800;display:flex;align-items:center;gap:10px;box-shadow:0 14px 40px rgba(0,0,0,.3);transition:transform .5s var(--ease);z-index:6;white-space:nowrap}
+.toast i{width:26px;height:26px;border-radius:50%;background:var(--ok);display:grid;place-items:center}
+.toast svg{width:15px;height:15px}
+.toast.on{transform:translate(-50%,0)}
+.hint{position:fixed;right:22px;bottom:22px;font-size:13.5px;font-weight:700;color:rgba(239,252,255,.85);background:rgba(0,20,32,.35);padding:8px 14px;border-radius:99px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none;transition:opacity .8s}
+@media(max-width:700px){
+  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:66vh;border-radius:22px;overflow-y:auto;display:block;scrollbar-width:none}
+  #panel ul{overflow:visible}.fishc b{font-size:20px}
+  body.hid #panel{transform:translateY(calc(100% + 30px))}
+  .sec{padding:11px 14px}header.sec{padding-block:12px}h1{font-size:20px}.date{font-size:13px}
+  .months{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.mo{min-height:34px;font-size:12.5px}
+  .day{width:46px;height:56px}ul{padding:10px 14px 14px}.tag{display:none}
+  #toggle{top:10px;right:10px;min-height:42px;padding:0 14px;font-size:14px}.hint{display:none}.toast{bottom:auto;top:62px;transform:translate(-50%,-140px)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="tank" aria-label="3D akvaryum: tamamlanan her görev bir balık ekler. Dokununca yem düşer."></canvas>
+
+<aside id="panel" class="glass" aria-label="Görev paneli">
+  <header class="sec">
+    <div><h1>2027 Akvaryum Görev Takip</h1><p class="date" id="today"></p></div>
+    <div class="fishc"><b id="fishN">0</b>balık</div>
+  </header>
+  <div class="sec">
+    <div class="months" id="months"></div>
+    <div class="cats" id="cats"></div>
+  </div>
+  <div class="sec">
+    <div class="row"><h2 id="monthTitle">Ocak 2027</h2><span class="meta" id="approved"></span></div>
+    <div class="days" id="days"></div>
+  </div>
+  <div class="sec">
+    <form id="add">
+      <input id="newTask" placeholder="Günlük görev yaz (en fazla 15)…" aria-label="Yeni görev" maxlength="100" autocomplete="off">
+      <select id="newCat" aria-label="Kategori"></select>
+      <button class="btn pri" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ekle</button>
+    </form>
+    <div class="sub"><span id="dayCount">0 / 15 görev</span><span id="dayPct">Bugün %0 tamamlandı</span></div>
+    <div class="prog"><i id="dayBar"></i></div>
+    <button class="link" id="preBtn" type="button" aria-expanded="false" aria-controls="presets">30 hazır görevden ekle<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="presets" id="presets"></div>
+  </div>
+  <ul id="list"></ul>
+</aside>
+
+<button id="toggle" class="btn glass" type="button" aria-controls="panel" aria-expanded="true">Paneli Gizle</button>
+<div class="toast" id="toast" role="status"><i><svg viewBox="0 0 24 24" fill="none" stroke="#04382a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></i><span id="toastMsg"></span></div>
+<div class="hint" id="hint">Akvaryuma dokun, balıklara yem at</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ================= Veriler ve panel ================= */
+const YEAR=2027,MAX=15,KEY='akvaryum2027-v1';
+const MON=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const WD=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const CATS={spor:['Spor','#4fe3a0'],beslenme:['Beslenme','#ff7a8a'],temizlik:['Temizlik','#ffd36e'],is:['İş/Okul','#6fd3ff'],kisisel:['Kişisel','#c7a6ff']};
+const PRESETS=[['8 bardak su iç','beslenme'],['30 dakika yürüyüş yap','spor'],['10 dakika esneme','spor'],['Sebze ağırlıklı bir öğün hazırla','beslenme'],['Gece 23:00\'te uyu','kisisel'],['Ekransız bir saat geçir','kisisel'],
+['Yatağı topla','temizlik'],['Bulaşıkları bitir','temizlik'],['Bir çekmeceyi düzenle','temizlik'],['Çamaşırları yıka ve katla','temizlik'],['Buzdolabını temizle','temizlik'],['Bitkileri sula','temizlik'],
+['Günün 3 önceliğini yaz','is'],['E-posta kutusunu sıfırla','is'],['25 dakika odaklı çalış','is'],['Bekleyen bir işi bitir','is'],['Haftalık planı güncelle','is'],['Yeni bir konu hakkında 20 dakika oku','is'],
+['Kitaptan 20 sayfa oku','kisisel'],['Günlüğe 5 satır yaz','kisisel'],['10 dakika meditasyon','kisisel'],['Yeni bir tarif dene','beslenme'],['Bir hobiye 30 dakika ayır','kisisel'],['Aylık harcamalarını gözden geçir','is'],
+['Bir arkadaşı ara','kisisel'],['Ailene mesaj at','kisisel'],['Birine teşekkür et','kisisel'],['20 şınav çek','spor'],['Meyve ye','beslenme'],['Masanı toparla','temizlik']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+const key=(m,d)=>`${YEAR}-${pad(m+1)}-${pad(d)}`;
+const dim=m=>new Date(YEAR,m+1,0).getDate();
+const now=new Date(),isYear=now.getFullYear()===YEAR;
+let data,sel={m:isYear?now.getMonth():0,d:isYear?now.getDate():1},popId=null,animList=true;
+try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!data||typeof data.days!=='object'){data={days:{}};data.days[key(sel.m,sel.d)]=[{id:'s1',t:'Sabah 20 dakika yürüyüş',c:'spor',d:true},{id:'s2',t:'2 litre su iç',c:'beslenme',d:false},{id:'s3',t:'30 sayfa kitap oku',c:'kisisel',d:false}]}
+const hot=window.claude?.hot;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const dayT=(m,d)=>data.days[key(m,d)]||[];
+const allDone=()=>Object.values(data.days).reduce((a,l)=>a+l.filter(t=>t.d).length,0);
+
+$('today').textContent=new Date(isYear?now:new Date(YEAR,0,1)).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long'});
+$('newCat').innerHTML=Object.entries(CATS).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('');
+const ICON={x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+
+function monthStats(m){let tot=0,done=0;const c={};for(let d=1;d<=dim(m);d++)dayT(m,d).forEach(t=>{tot++;if(t.d)done++;c[t.c]=c[t.c]||[0,0];c[t.c][0]++;if(t.d)c[t.c][1]++});return{tot,done,c}}
+
+function render(){
+  $('months').innerHTML=MON.map((n,m)=>{const s=monthStats(m);return `<button class="mo" type="button" data-m="${m}" aria-pressed="${sel.m===m}" aria-label="${n}">${n.slice(0,3)}${s.tot?`<i style="width:${s.done/s.tot*100}%"></i>`:''}</button>`}).join('');
+  const ms=monthStats(sel.m),ce=Object.entries(CATS).filter(([k])=>ms.c[k]);
+  $('cats').innerHTML=ce.length?ce.map(([k,[n,col]])=>{const [a,b]=ms.c[k],p=Math.round(b/a*100);return `<div class="cat" style="--c:${col}">${n}<span><i style="width:${p}%"></i></span><b>%${p}</b></div>`}).join(''):'<div class="cat" style="--c:#9fcbd6">Bu ay henüz görev yok</div>';
+  $('monthTitle').textContent=`${MON[sel.m]} ${YEAR}`;
+  let withT=0,ok=0,html='';
+  for(let d=1;d<=dim(sel.m);d++){const l=dayT(sel.m,d),wd=new Date(YEAR,sel.m,d).getDay(),good=l.length&&l.every(t=>t.d);if(l.length)withT++;if(good)ok++;
+    const td=isYear&&now.getMonth()===sel.m&&now.getDate()===d;
+    html+=`<button class="day${wd%6===0?' we':''}${good?' ok':''}${td?' today':''}" type="button" data-d="${d}" aria-pressed="${sel.d===d}" aria-label="${d} ${MON[sel.m]}, ${l.length} görev"><small>${WD[wd]}</small><b>${d}</b>${l.length?'<span class="dot"></span>':''}</button>`}
+  $('days').innerHTML=html;
+  $('approved').innerHTML=`<b>${ok}</b> / ${withT} onaylandı`;
+  const l=dayT(sel.m,sel.d),dn=l.filter(t=>t.d).length,pct=l.length?Math.round(dn/l.length*100):0,td=isYear&&now.getMonth()===sel.m&&now.getDate()===sel.d;
+  $('dayCount').textContent=`${l.length} / ${MAX} görev`;
+  $('dayPct').textContent=`${td?'Bugün':sel.d+' '+MON[sel.m]} %${pct} tamamlandı`;
+  $('dayBar').style.width=pct+'%';
+  $('addBtn').disabled=l.length>=MAX;$('newTask').disabled=l.length>=MAX;
+  $('newTask').placeholder=l.length>=MAX?'Bu gün dolu (15 görev)':'Günlük görev yaz (en fazla 15)…';
+  const names=new Set(l.map(t=>t.t));
+  $('presets').innerHTML=PRESETS.map(([t,c],i)=>`<button class="pre" type="button" data-p="${i}" style="--c:${CATS[c][1]}"${names.has(t)||l.length>=MAX?' disabled':''}><i></i>${esc(t)}</button>`).join('');
+  $('list').innerHTML=l.length?l.map((t,i)=>{const [cn,cc]=CATS[t.c]||CATS.kisisel;
+    return `<li class="${t.d?'done':''}${popId===t.id?' pop':''}" data-id="${esc(t.id)}" style="--i:${animList?i:0};${animList||popId===t.id?'':'animation:none'}">
+    <button class="ck" type="button" data-a="tog" aria-pressed="${t.d}" aria-label="${t.d?'Geri al':'Tamamla'}: ${esc(t.t)}"><svg viewBox="0 0 28 28"><rect x="2" y="2" width="24" height="24" rx="7"/><path d="M8.5 14.5l3.8 3.8 7.2-8"/></svg></button>
+    <span class="t">${esc(t.t)}</span><span class="tag" style="--c:${cc}">${cn}</span>
+    <button class="x" type="button" data-a="del" aria-label="Sil: ${esc(t.t)}" title="Sil">${ICON.x}</button></li>`}).join(''):'<li class="empty">Bu gün için görev yok.<span>Yukarıdan yaz ya da hazır görevlerden seç.</span></li>';
+  animList=false;popId=null;
+  const fishTarget=3+allDone();$('fishN').textContent=Math.min(fishTarget,70);
+  Tank.sync(fishTarget);
+}
+let toastT;
+function toast(m){$('toastMsg').textContent=m;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),2300)}
+function addTask(t,c){const k=key(sel.m,sel.d),l=data.days[k]=data.days[k]||[];if(l.length>=MAX){toast('Bir güne en fazla 15 görev');return false}
+  const id='t'+Date.now()+Math.floor(Math.random()*999);l.push({id,t,c,d:false});popId=id;save();render();const ul=$('list');ul.scrollTo({top:ul.scrollHeight,behavior:'smooth'});return true}
+function scrollDay(){const b=$('days').querySelector('[aria-pressed=true]');if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}
+
+$('months').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;sel.m=+b.dataset.m;sel.d=Math.min(sel.d,dim(sel.m));animList=true;render();$('days').scrollLeft=0;scrollDay()});
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel.d=+b.dataset.d;animList=true;render();scrollDay()});
+$('add').addEventListener('submit',e=>{e.preventDefault();const v=$('newTask').value.trim();if(!v){$('newTask').focus();return}if(addTask(v,$('newCat').value)){$('newTask').value='';toast('Görev eklendi')}});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;const [t,c]=PRESETS[+b.dataset.p];if(addTask(t,c))toast('Hazır görev eklendi')});
+$('preBtn').addEventListener('click',()=>{const on=$('presets').classList.toggle('on');$('preBtn').setAttribute('aria-expanded',on)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-a]'),li=e.target.closest('li[data-id]');if(!b||!li)return;
+  const l=dayT(sel.m,sel.d),t=l.find(x=>x.id===li.dataset.id);if(!t)return;
+  if(b.dataset.a==='tog'){t.d=!t.d;popId=t.id;save();render();
+    if(t.d){Tank.burst();const all=l.every(x=>x.d);toast(all?'Gün onaylandı! Tüm görevler bitti':'Akvaryuma yeni bir balık geldi')}}
+  else{li.classList.add('out');setTimeout(()=>{const k=key(sel.m,sel.d);data.days[k]=l.filter(x=>x!==t);if(!data.days[k].length)delete data.days[k];save();render()},260)}});
+$('toggle').addEventListener('click',()=>{const h=document.body.classList.toggle('hid');$('toggle').textContent=h?'Paneli Göster':'Paneli Gizle';$('toggle').setAttribute('aria-expanded',!h)});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),s=document.createElement('span'),d=Math.max(r.width,r.height);
+  s.className='rip';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),600)});
+$('newTask').addEventListener('input',()=>hot?.snapshot(()=>({sel,draft:$('newTask').value})));
+
+/* ================= 3D akvaryum ================= */
+const Tank=(()=>{
+  const cv=$('tank');
+  if(!window.THREE){return{sync(){},burst(){}}}
+  const T=THREE,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let renderer;try{renderer=new T.WebGLRenderer({canvas:cv,antialias:true})}catch(e){return{sync(){},burst(){}}}
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+  renderer.outputEncoding=T.sRGBEncoding;
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.1,100);
+  cam.position.set(0,.6,13);
+  const FOG=new T.Color('#0a4d5a');scene.fog=new T.FogExp2(FOG,.055);
+  const mk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);return t};
+  scene.background=mk(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1f8fa0');gr.addColorStop(.4,'#0b5a68');gr.addColorStop(1,'#03222b');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+  scene.add(new T.HemisphereLight(0xbff6ff,0x2a4a3a,.8));
+  const sun=new T.DirectionalLight(0xfff3dd,1.1);sun.position.set(3,12,6);scene.add(sun);
+  const rim=new T.DirectionalLight(0x66e0ff,.5);rim.position.set(-6,2,-4);scene.add(rim);
+  const FLOOR=-4.6;
+  // kum
+  const sg=new T.PlaneGeometry(60,30,120,60);sg.rotateX(-Math.PI/2);
+  {const p=sg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.6)*.12+Math.sin(z*.9+x*.3)*.1+Math.max(0,-z-4)*.18+(Math.random()-.5)*.04)}sg.computeVertexNormals()}
+  const sandTex=mk(256,256,(g,w,h)=>{g.fillStyle='#c9a66d';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){g.fillStyle=`rgba(${Math.random()<.5?'255,240,200':'120,85,40'},${Math.random()*.35})`;g.fillRect(Math.random()*w,Math.random()*h,1.5,1.5)}});
+  sandTex.wrapS=sandTex.wrapT=T.RepeatWrapping;sandTex.repeat.set(14,7);sandTex.encoding=T.sRGBEncoding;
+  const sand=new T.Mesh(sg,new T.MeshStandardMaterial({map:sandTex,roughness:.95}));sand.position.set(0,FLOOR,-5);scene.add(sand);
+  // kostik ışık
+  const caus=mk(256,256,(g,w,h)=>{const P=Array.from({length:22},()=>[Math.random(),Math.random()]),img=g.createImageData(w,h),D=img.data;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let f1=9,f2=9;const u=x/w,v=y/h;for(const [px,py] of P){let dx=Math.abs(u-px),dy=Math.abs(v-py);dx=Math.min(dx,1-dx);dy=Math.min(dy,1-dy);const d=Math.sqrt(dx*dx+dy*dy);if(d<f1){f2=f1;f1=d}else if(d<f2)f2=d}
+      const e=f2-f1,a=Math.max(0,1-e/.045)**2.2,i=(y*w+x)*4;D[i]=D[i+1]=D[i+2]=255;D[i+3]=a*255}
+    g.putImageData(img,0,0)});
+  caus.wrapS=caus.wrapT=T.RepeatWrapping;caus.repeat.set(6,3);
+  const caus2=caus.clone();caus2.needsUpdate=true;caus2.repeat.set(4.3,2.2);
+  const cm=o=>new T.MeshBasicMaterial({map:o,transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false,color:0xbff8ff});
+  const cg=sg.clone();const c1=new T.Mesh(cg,cm(caus)),c2=new T.Mesh(cg,cm(caus2));[c1,c2].forEach(m=>{m.position.copy(sand.position);m.position.y+=.03;scene.add(m)});
+  // ışık huzmeleri
+  const rayTex=mk(64,256,(g,w,h)=>{const a=g.createLinearGradient(0,0,w,0);a.addColorStop(0,'rgba(255,255,255,0)');a.addColorStop(.5,'rgba(255,255,255,1)');a.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=a;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-in';const b=g.createLinearGradient(0,0,0,h);b.addColorStop(0,'rgba(0,0,0,1)');b.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=b;g.fillRect(0,0,w,h)});
+  const rays=[];for(let i=0;i<8;i++){const m=new T.Mesh(new T.PlaneGeometry(1.2+Math.random()*1.6,22),new T.MeshBasicMaterial({map:rayTex,transparent:true,opacity:.12,blending:T.AdditiveBlending,depthWrite:false,color:0xdaf8ff,fog:false}));
+    m.position.set(-11+i*3.2+Math.random(),4,-4-Math.random()*5);m.rotation.z=-.28;m.userData.p=Math.random()*6;scene.add(m);rays.push(m)}
+  // su yüzeyi
+  const surf=new T.Mesh(new T.PlaneGeometry(60,30),new T.MeshBasicMaterial({map:caus2,transparent:true,opacity:.07,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,color:0xcff9ff}));
+  surf.rotation.x=Math.PI/2;surf.position.set(0,6.2,-5);scene.add(surf);
+  // kayalar ve mercanlar
+  const rockM=new T.MeshStandardMaterial({color:0x6e8790,roughness:.9,flatShading:true});
+  for(let i=0;i<11;i++){const g=new T.IcosahedronGeometry(.5+Math.random()*1,1),p=g.attributes.position;for(let k=0;k<p.count;k++)p.setXYZ(k,p.getX(k)*(1+Math.random()*.25),p.getY(k)*(.55+Math.random()*.2),p.getZ(k)*(1+Math.random()*.25));g.computeVertexNormals();
+    const r=new T.Mesh(g,rockM);r.position.set(-13+Math.random()*26,FLOOR+.1,-1-Math.random()*9);r.rotation.y=Math.random()*6;scene.add(r)}
+  const coralC=[0xff7a8a,0xffa35c,0xe58cff,0xffd36e];
+  for(let i=0;i<7;i++){const grp=new T.Group(),mat=new T.MeshStandardMaterial({color:coralC[i%4],roughness:.6,emissive:coralC[i%4],emissiveIntensity:.12});
+    const br=(par,len,rad,d)=>{const m=new T.Mesh(new T.CylinderGeometry(rad*.7,rad,len,7),mat);m.position.y=len/2;const piv=new T.Group();piv.add(m);par.add(piv);
+      if(d<3)for(let k=0;k<2;k++){const c=new T.Group();c.position.y=len;c.rotation.z=(k?1:-1)*(.35+Math.random()*.35);c.rotation.y=Math.random()*3;piv.add(c);br(c,len*.72,rad*.7,d+1)}
+      else{const tip=new T.Mesh(new T.SphereGeometry(rad*1.1,8,6),mat);tip.position.y=len;piv.add(tip)}};
+    br(grp,.8+Math.random()*.5,.13,0);grp.position.set(-12+Math.random()*24,FLOOR,-2-Math.random()*7);scene.add(grp)}
+  // yosunlar (shader ile dalgalanır)
+  const weeds=[],U={t:{value:0}};
+  const wv=`uniform float t;uniform float ph;varying float vH;varying float vD;void main(){vec3 p=position;float h=uv.y;p.x+=sin(t*1.1+ph+h*3.2)*h*h*.9;p.z+=cos(t*.8+ph+h*2.4)*h*h*.45;vH=h;vec4 mv=modelViewMatrix*vec4(p,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`;
+  const wf=`uniform vec3 c1;uniform vec3 c2;uniform vec3 fc;uniform float fd;varying float vH;varying float vD;void main(){vec3 c=mix(c1,c2,vH);float f=1.-exp(-fd*fd*vD*vD);gl_FragColor=vec4(mix(c,fc,clamp(f,0.,1.)),1.);}`;
+  for(let i=0;i<34;i++){const h=2.5+Math.random()*4.5,g=new T.PlaneGeometry(.35+Math.random()*.25,h,1,20),p=g.attributes.position,uv=g.attributes.uv;
+    for(let k=0;k<p.count;k++){const v=uv.getY(k);p.setX(k,p.getX(k)*(1-v*.75));p.setY(k,p.getY(k)+h/2)}
+    const pair=[[0x0d6b4a,0x3fd68a],[0x0b5e44,0x2cbf7f],[0x146b35,0x7fe07a]][i%3];
+    const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{t:U.t,ph:{value:Math.random()*6},c1:{value:new T.Color(pair[0])},c2:{value:new T.Color(pair[1])},fc:{value:FOG},fd:{value:.055}},vertexShader:wv,fragmentShader:wf,side:T.DoubleSide}));
+    m.position.set(-14+Math.random()*28,FLOOR-.05,-1.5-Math.random()*9);m.rotation.y=Math.random()*3;scene.add(m);weeds.push(m)}
+  // kabarcıklar ve parçacıklar
+  const dotTex=(ring)=>mk(64,64,(g)=>{g.clearRect(0,0,64,64);if(ring){g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=4;g.beginPath();g.arc(32,32,26,0,7);g.stroke();g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(22,22,6,0,7);g.fill()}else{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}});
+  const NB=260,bPos=new Float32Array(NB*3),bV=new Float32Array(NB);
+  const resetB=(i,x,y,z)=>{bPos[i*3]=x??(Math.random()<.5?-8.5:7.5)+Math.random()*1.2;bPos[i*3+1]=y??FLOOR+Math.random()*-1;bPos[i*3+2]=z??-3-Math.random()*4;bV[i]=.015+Math.random()*.03};
+  for(let i=0;i<NB;i++){resetB(i);bPos[i*3+1]=FLOOR+Math.random()*11}
+  const bGeo=new T.BufferGeometry();bGeo.setAttribute('position',new T.BufferAttribute(bPos,3));
+  scene.add(new T.Points(bGeo,new T.PointsMaterial({map:dotTex(true),size:.2,transparent:true,depthWrite:false,opacity:.75})));
+  const NM=400,mPos=new Float32Array(NM*3);for(let i=0;i<NM;i++){mPos[i*3]=(Math.random()-.5)*30;mPos[i*3+1]=FLOOR+Math.random()*11;mPos[i*3+2]=-Math.random()*12+3}
+  const mGeo=new T.BufferGeometry();mGeo.setAttribute('position',new T.BufferAttribute(mPos,3));
+  scene.add(new T.Points(mGeo,new T.PointsMaterial({map:dotTex(false),size:.07,transparent:true,depthWrite:false,opacity:.5,color:0xd8fbff,blending:T.AdditiveBlending})));
+  let bi=0;const puff=(x,y,z,n)=>{for(let k=0;k<n;k++){resetB(bi,x+(Math.random()-.5)*.5,y+(Math.random()-.5)*.3,z+(Math.random()-.5)*.5);bi=(bi+1)%NB}};
+  // balıklar
+  const PAL=[['#ff7a3d','#ffe0c4','#ffffff'],['#ffd23f','#fff6c8','#ff8a3d'],['#ff5d8f','#ffd0de','#ffffff'],['#2fb8ff','#d2f2ff','#ffe27a'],['#8f6bff','#e2d8ff','#ffffff'],['#2fe0a0','#d4fff0','#125a70'],['#ff5a3a','#ffd8cc','#ffffff'],['#f4efe2','#ffffff','#ff6a1e'],['#5cf0ff','#eafeff','#1e4fd8'],['#f57fff','#ffdcff','#ffe27a']];
+  const fish=[],food=[];
+  function bodyGeo(kind,pal){
+    const g=new T.SphereGeometry(1,28,18),p=g.attributes.position,col=[],c1=new T.Color(pal[0]),c2=new T.Color(pal[1]),c3=new T.Color(pal[2]),tmp=new T.Color();
+    const hy=kind===1?.68:kind===2?.36:.52,hz=kind===1?.3:.27,len=kind===2?1.35:1;
+    for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const tap=x<0?1+x*.42:1-x*x*.12;y*=hy*tap;z*=hz*tap;x*=len;p.setXYZ(i,x,y,z);
+      const b=Math.min(1,Math.max(0,(-y/hy+.15)*1.4));tmp.copy(c1).lerp(c2,b);
+      if((kind===0||kind===3)&&(Math.abs(x-.32*len)<.09||Math.abs(x+.22*len)<.08))tmp.copy(c3);
+      if(kind===1&&Math.sin(x*11)>.6)tmp.lerp(c2,.35);if(kind===2&&Math.abs(y)<.06)tmp.copy(c3);
+      col.push(tmp.r,tmp.g,tmp.b)}
+    g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();return g}
+  const finShape=(a,b)=>{const s=new T.Shape();s.moveTo(0,0);s.quadraticCurveTo(-a*.5,b*.25,-a,b);s.quadraticCurveTo(-a*.72,0,-a,-b);s.quadraticCurveTo(-a*.5,-b*.25,0,0);return new T.ShapeGeometry(s,10)};
+  const eyeW=new T.MeshStandardMaterial({color:0xffffff,roughness:.2}),eyeB=new T.MeshStandardMaterial({color:0x061820,roughness:.1,metalness:.3});
+  const eyeG=new T.SphereGeometry(.12,14,10),pupG=new T.SphereGeometry(.07,12,8);
+  let bounds={x:8,y0:FLOOR+1,y1:4.6};
+  function makeFish(i,born){
+    const pal=PAL[i%PAL.length],kind=i%4,g=new T.Group(),inner=new T.Group();g.add(inner);
+    const bm=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.08});
+    const body=new T.Mesh(bodyGeo(kind,pal),bm);inner.add(body);
+    const finM=new T.MeshStandardMaterial({color:pal[0],roughness:.4,transparent:true,opacity:.85,side:T.DoubleSide});
+    const len=kind===2?1.35:1,tailP=new T.Group();tailP.position.x=-.92*len;inner.add(tailP);
+    const tail=new T.Mesh(finShape(.75,kind===1?.62:.46),finM);tailP.add(tail);
+    const dor=new T.Mesh(finShape(.55,.28),finM);dor.rotation.z=-1.9;dor.position.set(.12,kind===1?.62:kind===2?.32:.46,0);inner.add(dor);
+    const pecs=[1,-1].map(s=>{const f=new T.Group(),m=new T.Mesh(finShape(.36,.15),finM);m.rotation.x=Math.PI/2;f.add(m);f.position.set(.25,-.12,s*.22);inner.add(f);return f});
+    [1,-1].forEach(s=>{const e=new T.Mesh(eyeG,eyeW);e.position.set(.62*len,.1,s*.19);inner.add(e);const p=new T.Mesh(pupG,eyeB);p.position.set(.68*len,.1,s*.25);inner.add(p)});
+    const s=.45+Math.random()*.3;g.scale.setScalar(s);
+    const f={g,inner,tailP,pecs,s,ph:Math.random()*6,spd:.8+Math.random()*.5,v:new T.Vector3((Math.random()-.5)*.04,born?-.06:0,(Math.random()-.5)*.02),
+      wp:new T.Vector3(),yaw:0,pitch:0,eat:0};
+    g.position.set((Math.random()-.5)*bounds.x*1.6,born?bounds.y1+2:bounds.y0+Math.random()*(bounds.y1-bounds.y0),-5+Math.random()*7);
+    newWp(f);scene.add(g);fish.push(f);if(born)puff(g.position.x,bounds.y1,g.position.z,14)}
+  function newWp(f){f.wp.set((Math.random()-.5)*bounds.x*2,bounds.y0+Math.random()*(bounds.y1-bounds.y0),-6+Math.random()*8)}
+  let ready=false,want=0;
+  function sync(n){want=Math.min(n,70);while(fish.length<want)makeFish(fish.length,ready);while(fish.length>want){const f=fish.pop();scene.remove(f.g)}if(still)draw(0)}
+  function burst(){for(let k=0;k<3;k++)puff((Math.random()-.5)*6,FLOOR+2+Math.random()*4,-2,6)}
+  // fare ve yem
+  const mouse=new T.Vector2(0,0),ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,0,1),0),mp=new T.Vector3(),hitP=new T.Vector3();let mAct=0;
+  const foodG=new T.SphereGeometry(.06,8,6),foodM=new T.MeshStandardMaterial({color:0xc98a3c,roughness:.7});
+  cv.addEventListener('pointermove',e=>{mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,cam);if(ray.ray.intersectPlane(plane,hitP))mp.copy(hitP);mAct=1});
+  cv.addEventListener('pointerleave',()=>{mAct=0});
+  cv.addEventListener('click',e=>{const m=new T.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(m,cam);if(!ray.ray.intersectPlane(plane,hitP))return;
+    for(let k=0;k<6;k++){const f=new T.Mesh(foodG,foodM);f.position.set(hitP.x+(Math.random()-.5)*.6,Math.min(hitP.y+.6,bounds.y1+.5)+(Math.random()-.5)*.3,(Math.random()-.5)*.6);f.userData={vy:0,life:400,p:Math.random()*6};scene.add(f);food.push(f)}
+    puff(hitP.x,Math.min(hitP.y+.6,bounds.y1),0,8);mAct=0;$('hint').style.opacity=0;if(still)draw(0)});
+  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<700?62:50;cam.updateProjectionMatrix();
+    const hh=Math.tan(cam.fov*Math.PI/360)*13;bounds={x:Math.max(3,hh*cam.aspect-1),y0:FLOOR+.9,y1:Math.min(hh-1,5)};if(still)draw(0)}
+  addEventListener('resize',resize);resize();
+  const clock=new T.Clock(),tmpV=new T.Vector3(),acc=new T.Vector3();
+  const angLerp=(a,b,k)=>{let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*k};
+  function step(dt,t){
+    fish.forEach(f=>{const P=f.g.position;let target=f.wp,max=.045*f.spd,nearest=null;
+      if(food.length){let bd=1e9;food.forEach(o=>{const d=o.position.distanceToSquared(P);if(d<bd){bd=d;nearest=o}});if(bd<60){target=nearest.position;max=.085*f.spd}}
+      if(!nearest&&(P.distanceTo(f.wp)<.8||Math.random()<.003))newWp(f);
+      acc.subVectors(target,P).normalize().multiplyScalar(.0016);
+      if(mAct&&!nearest){tmpV.subVectors(P,mp);tmpV.z*=.5;const d=tmpV.length();if(d<2.6){acc.addScaledVector(tmpV.normalize(),.012*(2.6-d));max=.14}}
+      fish.forEach(o=>{if(o===f)return;tmpV.subVectors(P,o.g.position);const d=tmpV.lengthSq();if(d<.5&&d>0)acc.addScaledVector(tmpV,.004/d)});
+      if(P.y<bounds.y0)acc.y+=.004;if(P.y>bounds.y1&&!nearest)acc.y-=.004;
+      f.v.add(acc);f.v.y+=Math.sin(t*1.3+f.ph)*.0002;const sp=f.v.length();if(sp>max)f.v.multiplyScalar(max/sp);f.v.multiplyScalar(.995);
+      P.add(f.v);P.z=Math.max(-7,Math.min(3,P.z));P.x=Math.max(-bounds.x-3,Math.min(bounds.x+3,P.x));
+      const hs=Math.hypot(f.v.x,f.v.z);if(hs>.002)f.yaw=angLerp(f.yaw,Math.atan2(-f.v.z,f.v.x),.06);f.pitch+=(Math.max(-.55,Math.min(.55,Math.atan2(f.v.y,hs+.001)*.7))-f.pitch)*.06;
+      f.g.rotation.set(0,f.yaw,f.pitch,'YZX');
+      const s2=f.v.length()/.045,w=t*(6+s2*7)+f.ph;f.tailP.rotation.y=Math.sin(w)*(.32+s2*.2);f.inner.rotation.y=Math.sin(w-1.2)*.08;
+      f.pecs.forEach((p,k)=>p.rotation.x=(k?-1:1)*(.5+Math.sin(t*5+f.ph)*.35));
+      if(nearest&&nearest.position.distanceTo(P)<.35){nearest.userData.life=0;f.eat=1;puff(P.x,P.y+.2,P.z,2)}
+      if(Math.random()<.004)puff(P.x+Math.cos(f.yaw)*.4,P.y+.1,P.z,1)});
+    for(let i=food.length-1;i>=0;i--){const o=food[i],u=o.userData;u.vy=Math.min(u.vy+.0004,.012);o.position.y=Math.max(FLOOR+.1,o.position.y-u.vy);o.position.x+=Math.sin(t*2+u.p)*.003;if(o.position.y<=FLOOR+.1)u.life-=1;else u.life-=.2;
+      if(u.life<=0){scene.remove(o);food.splice(i,1)}}
+    for(let i=0;i<NB;i++){bV[i]=Math.min(bV[i]+.0003,.06);bPos[i*3+1]+=bV[i];bPos[i*3]+=Math.sin(bPos[i*3+1]*3+i)*.004;if(bPos[i*3+1]>6)resetB(i)}bGeo.attributes.position.needsUpdate=true;
+    for(let i=0;i<NM;i++){mPos[i*3+1]+=.002;mPos[i*3]+=Math.sin(t*.4+i)*.002;if(mPos[i*3+1]>6)mPos[i*3+1]=FLOOR}mGeo.attributes.position.needsUpdate=true;
+    caus.offset.set(t*.012,t*.02);caus2.offset.set(-t*.016,t*.011);
+    rays.forEach(r=>{r.material.opacity=.07+Math.sin(t*.5+r.userData.p)*.05;r.rotation.z=-.28+Math.sin(t*.2+r.userData.p)*.04});
+    cam.position.x+=((mAct?mouse.x*.9:Math.sin(t*.1)*.6)-cam.position.x)*.02;cam.position.y+=((mAct?.6+mouse.y*.4:.6)-cam.position.y)*.02;cam.lookAt(0,0,-2);
+  }
+  function draw(){U.t.value=clock.elapsedTime;renderer.render(scene,cam)}
+  function loop(){const dt=clock.getDelta(),t=clock.elapsedTime;U.t.value=t;step(dt,t);renderer.render(scene,cam);requestAnimationFrame(loop)}
+  setTimeout(()=>ready=true,800);
+  if(!still)requestAnimationFrame(loop);
+  return{sync,burst};
+})();
+
+function boot(d){if(d&&d.sel&&d.sel.m>=0&&d.sel.m<12){sel=d.sel;sel.d=Math.min(Math.max(1,sel.d|0),dim(sel.m))}if(d&&typeof d.draft==='string')$('newTask').value=d.draft;render();scrollDay()}
+hot?.snapshot(()=>({sel,draft:$('newTask').value}));
+if(hot?.ready)hot.ready(boot);else boot(hot?.data??{});
+setTimeout(()=>$('hint').style.opacity=0,10000);
+}
+</script>
+</body>
+</html>
